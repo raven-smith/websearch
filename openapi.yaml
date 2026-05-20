@@ -1,0 +1,103 @@
+openapi: 3.0.3
+info:
+  title: Web Search Plugin for Coze
+  description: A Coze custom plugin that searches the public web and returns structured search results with titles, URLs, snippets, and optional answer text.
+  version: 1.0.0
+servers:
+  - url: https://YOUR_DEPLOYED_DOMAIN.com
+    description: Replace this with your deployed API base URL before importing into Coze
+paths:
+  /search:
+    post:
+      operationId: search_web
+      summary: Search the web
+      description: Search the public web for current information. Use this tool when the user asks for latest news, current facts, recent policies, prices, schedules, company information, papers, webpages, or anything requiring online retrieval.
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - query
+              properties:
+                query:
+                  type: string
+                  description: Search query keywords or a natural language question.
+                  example: "2026 年中国碳交易市场最新政策"
+                num_results:
+                  type: integer
+                  description: Number of search results to return. Use 5 by default. Maximum is 10.
+                  default: 5
+                  minimum: 1
+                  maximum: 10
+                freshness:
+                  type: string
+                  description: Optional freshness filter. Use only when the user asks for recent information.
+                  enum:
+                    - day
+                    - week
+                    - month
+                    - year
+                  example: "month"
+      responses:
+        "200":
+          description: Search results returned successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - query
+                  - results
+                properties:
+                  query:
+                    type: string
+                    description: Original search query.
+                  answer:
+                    type: string
+                    nullable: true
+                    description: Optional direct answer returned by the search provider.
+                  results:
+                    type: array
+                    description: List of search results.
+                    items:
+                      type: object
+                      required:
+                        - title
+                        - url
+                        - snippet
+                      properties:
+                        title:
+                          type: string
+                          description: Result title.
+                        url:
+                          type: string
+                          description: Result URL.
+                        snippet:
+                          type: string
+                          description: Short result snippet.
+                        source:
+                          type: string
+                          nullable: true
+                          description: Source or website name, if available.
+                        published_date:
+                          type: string
+                          nullable: true
+                          description: Published date or freshness information, if available.
+        "400":
+          description: Invalid request.
+        "401":
+          description: Invalid plugin API key.
+        "500":
+          description: Server configuration error.
+        "502":
+          description: Upstream search provider error.
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
